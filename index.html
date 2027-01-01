@@ -5,27 +5,22 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>AI Video Studio</title>
   <style>
+    :root {
+      --bg: #0b1120;
+      --card: #151f32;
+      --border: #2a3a58;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; }
     body {
       margin: 0;
       font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
-      display: flex;
+      background: var(--bg);
+      color: var(--text);
       min-height: 100vh;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
-      text-align: center;
-    }
-    .card {
-      position: relative;
-      max-width: 480px;
-      width: 100%;
-      background: #1e293b;
-      border: 1px solid #334155;
-      border-radius: 16px;
-      padding: 32px 24px;
-      overflow: hidden;
+      padding: 16px;
     }
     .watermark {
       position: fixed;
@@ -33,21 +28,149 @@
       display: grid;
       place-items: center;
       pointer-events: none;
-      font-size: 28px;
+      font-size: 26px;
       font-weight: 700;
-      color: rgba(255, 255, 255, 0.05);
+      color: rgba(255, 255, 255, 0.045);
       transform: rotate(-18deg);
       user-select: none;
+      z-index: 0;
     }
-    h1 { margin: 0 0 10px; font-size: 28px; }
-    p { margin: 0; color: #cbd5e1; line-height: 1.6; }
+    .wrap {
+      position: relative;
+      z-index: 1;
+      max-width: 680px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    h1 { margin: 0 0 4px; font-size: 24px; }
+    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    .upload-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #1e293b;
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+    input[type="file"] { display: none; }
+    .preview-box {
+      margin-top: 12px;
+      background: #090d16;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 10px;
+      min-height: 220px;
+      display: grid;
+      place-items: center;
+    }
+    img, video {
+      max-width: 100%;
+      max-height: 420px;
+      border-radius: 8px;
+      display: none;
+    }
+    .placeholder {
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+    }
+    .info {
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+      word-break: break-word;
+    }
+    @media (max-width: 520px) {
+      .upload-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="watermark">MD. Bayazid Hossen</div>
-  <main class="card">
-    <h1>AI Video Studio</h1>
-    <p>মোবাইল-ফ্রেন্ডলি ওয়েব অ্যাপের প্রথম ভার্সন প্রস্তুত।</p>
-  </main>
+  <div class="wrap">
+    <section class="panel">
+      <h1>AI Video Studio</h1>
+      <p class="sub">ফোন বা গ্যালারি থেকে ফটো অথবা ভিডিও সিলেক্ট করে সাথে সাথে চেক করুন।</p>
+
+      <div class="upload-grid">
+        <label class="btn" for="photoInput">ফটো চেক করুন</label>
+        <input id="photoInput" type="file" accept="image/*" />
+
+        <label class="btn" for="videoInput">ভিডিও চেক করুন</label>
+        <input id="videoInput" type="file" accept="video/*" />
+      </div>
+
+      <div class="preview-box">
+        <div id="placeholder" class="placeholder">এখনো কোনো ফটো বা ভিডিও সিলেক্ট করা হয়নি।</div>
+        <img id="photoPreview" alt="Selected photo preview" />
+        <video id="videoPreview" controls playsinline></video>
+      </div>
+      <div id="fileInfo" class="info"></div>
+    </section>
+  </div>
+
+  <script>
+    const photoInput = document.getElementById('photoInput');
+    const videoInput = document.getElementById('videoInput');
+    const photoPreview = document.getElementById('photoPreview');
+    const videoPreview = document.getElementById('videoPreview');
+    const placeholder = document.getElementById('placeholder');
+    const fileInfo = document.getElementById('fileInfo');
+
+    let currentUrl = null;
+
+    function resetUrl() {
+      if (currentUrl) URL.revokeObjectURL(currentUrl);
+    }
+
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      resetUrl();
+      currentUrl = URL.createObjectURL(file);
+
+      videoPreview.pause();
+      videoPreview.style.display = 'none';
+      placeholder.style.display = 'none';
+
+      photoPreview.src = currentUrl;
+      photoPreview.style.display = 'block';
+      fileInfo.textContent = `ফটো: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+    });
+
+    videoInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      resetUrl();
+      currentUrl = URL.createObjectURL(file);
+
+      photoPreview.style.display = 'none';
+      placeholder.style.display = 'none';
+
+      videoPreview.src = currentUrl;
+      videoPreview.style.display = 'block';
+      videoPreview.load();
+      fileInfo.textContent = `ভিডিও: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+    });
+  </script>
 </body>
 </html>
