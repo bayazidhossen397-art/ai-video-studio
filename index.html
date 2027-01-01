@@ -56,13 +56,18 @@
     }
     input[type="file"] { display: none; }
 
-    .ctrl {
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
       margin-top: 12px;
+    }
+    .ctrl {
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 13px;
+      padding: 8px 10px;
+      font-size: 12px;
       color: var(--muted);
     }
     .ctrl input[type="range"] {
@@ -104,15 +109,30 @@
       max-height: 75vh;
       object-fit: contain;
     }
-    .media-after {
+    .after-layer {
       position: absolute;
-      top: 0;
-      left: 0;
+      inset: 0;
+      clip-path: inset(0 0 0 50%);
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .media-after-sharp {
+      position: absolute;
+      inset: 0;
       width: 100%;
       height: 100%;
       object-fit: contain;
-      clip-path: inset(0 0 0 50%);
-      filter: url(#aiSharpen) contrast(var(--c, 1.12)) brightness(var(--b, 1.04)) saturate(var(--s, 1.12));
+      filter: brightness(var(--bright, 1.06)) contrast(var(--contrast, 1.08)) saturate(var(--sat, 1.28));
+    }
+    .media-after-blur {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: blur(var(--bgblur, 5px)) brightness(var(--bright, 1.06)) contrast(var(--contrast, 1.08)) saturate(var(--sat, 1.28));
+      -webkit-mask-image: radial-gradient(ellipse 38% 48% at 50% 45%, transparent 45%, black 100%);
+      mask-image: radial-gradient(ellipse 38% 48% at 50% 45%, transparent 45%, black 100%);
     }
     .divider {
       position: absolute;
@@ -178,27 +198,15 @@
       display: none;
     }
     @media (max-width: 520px) {
-      .upload-grid { grid-template-columns: 1fr; }
+      .upload-grid, .controls { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <!-- SVG Sharpen Kernel for After side -->
-  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
-    <defs>
-      <filter id="aiSharpen">
-        <feConvolveMatrix
-          order="3"
-          preserveAlpha="true"
-          kernelMatrix="0 -1 0 -1 5 -1 0 -1 0" />
-      </filter>
-    </defs>
-  </svg>
-
   <div class="wrap">
     <section class="panel">
       <h1>AI Video Studio</h1>
-      <p class="sub">Before অংশে আসল ছবি/ভিডিও থাকবে; মাঝের দাগ টানলে After অংশে শার্প ও ক্লিয়ার দেখাবে।</p>
+      <p class="sub">Original পাশে আসল ছবি থাকবে; দাগ টানলে Enhanced পাশে ন্যাচারাল কালার গ্রেডিং, সবুজ ভাইব্র্যান্স ও সফট ব্যাকগ্রাউন্ড ব্লার দেখাবে।</p>
 
       <div class="upload-grid">
         <label class="btn" for="photoInput">ফটো দিন</label>
@@ -208,9 +216,23 @@
         <input id="videoInput" type="file" accept="video/*" />
       </div>
 
-      <div class="ctrl">
-        ক্লিয়ারিটি/শার্পনেস (After): <span id="sharpVal">1.12</span>
-        <input id="sharpRange" type="range" min="1" max="1.45" step="0.02" value="1.12" />
+      <div class="controls">
+        <div class="ctrl">
+          কালার/সবুজ ভাইব্র্যান্স: <span id="satVal">1.28</span>
+          <input id="satRange" type="range" min="1" max="1.6" step="0.02" value="1.28" />
+        </div>
+        <div class="ctrl">
+          আলো (Brightness): <span id="brightVal">1.06</span>
+          <input id="brightRange" type="range" min="0.95" max="1.25" step="0.01" value="1.06" />
+        </div>
+        <div class="ctrl">
+          কনট্রাস্ট (Clarity): <span id="contrastVal">1.08</span>
+          <input id="contrastRange" type="range" min="0.95" max="1.22" step="0.01" value="1.08" />
+        </div>
+        <div class="ctrl">
+          ব্যাকগ্রাউন্ড ব্লার (Portrait): <span id="blurVal">5px</span>
+          <input id="blurRange" type="range" min="0" max="14" step="1" value="5" />
+        </div>
       </div>
 
       <div id="stage" class="stage">
@@ -221,10 +243,15 @@
           <span class="tag tag-after">Enhanced</span>
 
           <img id="photoBefore" class="media-base" alt="Original photo" style="display:none;" />
-          <img id="photoAfter" class="media-after" alt="Enhanced photo" style="display:none;" />
+          <video id="videoBefore" class="media-base" playsinline muted loop style="display:none;"></video>
 
-          <video id="videoBefore" class="media-base" playsinline muted loop controlslist="nodownload" style="display:none;"></video>
-          <video id="videoAfter" class="media-after" playsinline muted loop style="display:none;"></video>
+          <div id="afterLayer" class="after-layer">
+            <img id="photoAfterSharp" class="media-after-sharp" alt="Enhanced photo" style="display:none;" />
+            <img id="photoAfterBlur" class="media-after-blur" alt="Background blur photo" style="display:none;" />
+
+            <video id="videoAfterSharp" class="media-after-sharp" playsinline muted loop style="display:none;"></video>
+            <video id="videoAfterBlur" class="media-after-blur" playsinline muted loop style="display:none;"></video>
+          </div>
 
           <div id="divider" class="divider"></div>
           <div id="knob" class="knob">↔</div>
@@ -244,15 +271,28 @@
     const stage = document.getElementById('stage');
     const placeholder = document.getElementById('placeholder');
     const compareBox = document.getElementById('compareBox');
+    const afterLayer = document.getElementById('afterLayer');
     const divider = document.getElementById('divider');
     const knob = document.getElementById('knob');
 
     const photoBefore = document.getElementById('photoBefore');
-    const photoAfter = document.getElementById('photoAfter');
+    const photoAfterSharp = document.getElementById('photoAfterSharp');
+    const photoAfterBlur = document.getElementById('photoAfterBlur');
+
     const videoBefore = document.getElementById('videoBefore');
-    const videoAfter = document.getElementById('videoAfter');
-    const sharpRange = document.getElementById('sharpRange');
-    const sharpVal = document.getElementById('sharpVal');
+    const videoAfterSharp = document.getElementById('videoAfterSharp');
+    const videoAfterBlur = document.getElementById('videoAfterBlur');
+
+    const satRange = document.getElementById('satRange');
+    const brightRange = document.getElementById('brightRange');
+    const contrastRange = document.getElementById('contrastRange');
+    const blurRange = document.getElementById('blurRange');
+
+    const satVal = document.getElementById('satVal');
+    const brightVal = document.getElementById('brightVal');
+    const contrastVal = document.getElementById('contrastVal');
+    const blurVal = document.getElementById('blurVal');
+
     const playBtn = document.getElementById('playBtn');
     const fileInfo = document.getElementById('fileInfo');
 
@@ -260,21 +300,27 @@
     let isVideo = false;
     let dragging = false;
 
-    function updateSharp() {
-      const v = parseFloat(sharpRange.value);
-      sharpVal.textContent = v.toFixed(2);
+    function applyAdjustments() {
       const root = document.documentElement.style;
-      root.setProperty('--c', v.toFixed(2));
-      root.setProperty('--b', (1 + (v - 1) * 0.12).toFixed(2));
-      root.setProperty('--s', (1 + (v - 1) * 0.35).toFixed(2));
+      satVal.textContent = satRange.value;
+      brightVal.textContent = brightRange.value;
+      contrastVal.textContent = contrastRange.value;
+      blurVal.textContent = `${blurRange.value}px`;
+
+      root.setProperty('--sat', satRange.value);
+      root.setProperty('--bright', brightRange.value);
+      root.setProperty('--contrast', contrastRange.value);
+      root.setProperty('--bgblur', `${blurRange.value}px`);
     }
-    sharpRange.addEventListener('input', updateSharp);
-    updateSharp();
+
+    [satRange, brightRange, contrastRange, blurRange].forEach(el => {
+      el.addEventListener('input', applyAdjustments);
+    });
+    applyAdjustments();
 
     function setSplit(percent) {
       const p = Math.max(0, Math.min(100, percent));
-      photoAfter.style.clipPath = `inset(0 0 0 ${p}%)`;
-      videoAfter.style.clipPath = `inset(0 0 0 ${p}%)`;
+      afterLayer.style.clipPath = `inset(0 0 0 ${p}%)`;
       divider.style.left = `${p}%`;
       knob.style.left = `${p}%`;
     }
@@ -300,12 +346,13 @@
 
     function resetMedia() {
       if (currentUrl) URL.revokeObjectURL(currentUrl);
-      videoBefore.pause();
-      videoAfter.pause();
-      photoBefore.style.display = 'none';
-      photoAfter.style.display = 'none';
-      videoBefore.style.display = 'none';
-      videoAfter.style.display = 'none';
+      [videoBefore, videoAfterSharp, videoAfterBlur].forEach(v => {
+        v.pause();
+        v.style.display = 'none';
+      });
+      [photoBefore, photoAfterSharp, photoAfterBlur].forEach(img => {
+        img.style.display = 'none';
+      });
       placeholder.style.display = 'none';
       compareBox.style.display = 'block';
       setSplit(50);
@@ -320,9 +367,12 @@
 
       currentUrl = URL.createObjectURL(file);
       photoBefore.src = currentUrl;
-      photoAfter.src = currentUrl;
+      photoAfterSharp.src = currentUrl;
+      photoAfterBlur.src = currentUrl;
+
       photoBefore.style.display = 'block';
-      photoAfter.style.display = 'block';
+      photoAfterSharp.style.display = 'block';
+      photoAfterBlur.style.display = 'block';
       fileInfo.textContent = `ফটো: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
     });
 
@@ -335,22 +385,34 @@
 
       currentUrl = URL.createObjectURL(file);
       videoBefore.src = currentUrl;
-      videoAfter.src = currentUrl;
+      videoAfterSharp.src = currentUrl;
+      videoAfterBlur.src = currentUrl;
+
       videoBefore.style.display = 'block';
-      videoAfter.style.display = 'block';
+      videoAfterSharp.style.display = 'block';
+      videoAfterBlur.style.display = 'block';
+
       videoBefore.load();
-      videoAfter.load();
+      videoAfterSharp.load();
+      videoAfterBlur.load();
       fileInfo.textContent = `ভিডিও: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
     });
 
     playBtn.addEventListener('click', async () => {
       if (!isVideo) return;
       if (videoBefore.paused) {
-        videoAfter.currentTime = videoBefore.currentTime;
-        await Promise.all([videoBefore.play(), videoAfter.play()]).catch(() => {});
+        const t = videoBefore.currentTime;
+        videoAfterSharp.currentTime = t;
+        videoAfterBlur.currentTime = t;
+        await Promise.all([
+          videoBefore.play(),
+          videoAfterSharp.play(),
+          videoAfterBlur.play()
+        ]).catch(() => {});
       } else {
         videoBefore.pause();
-        videoAfter.pause();
+        videoAfterSharp.pause();
+        videoAfterBlur.pause();
       }
     });
   </script>
