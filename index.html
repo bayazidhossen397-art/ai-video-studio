@@ -20,27 +20,27 @@
       background: var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 16px;
+      padding: 14px;
     }
     .wrap {
-      max-width: 680px;
+      max-width: 720px;
       margin: 0 auto;
       display: grid;
-      gap: 14px;
+      gap: 12px;
     }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 14px;
-      padding: 16px;
+      padding: 14px;
     }
-    h1 { margin: 0 0 4px; font-size: 24px; }
-    .sub { margin: 0; color: var(--muted); font-size: 14px; }
+    h1 { margin: 0 0 4px; font-size: 22px; }
+    .sub { margin: 0; color: var(--muted); font-size: 13px; }
     .upload-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-top: 14px;
+      margin-top: 12px;
     }
     .btn {
       display: flex;
@@ -49,42 +49,140 @@
       background: #1e293b;
       border: 1px solid var(--accent);
       color: var(--text);
-      padding: 12px;
+      padding: 11px;
       border-radius: 10px;
       font-weight: 600;
       cursor: pointer;
-      text-align: center;
     }
     input[type="file"] { display: none; }
-    .preview-box {
-      margin-top: 14px;
-      background: #090d16;
-      border: 1px dashed var(--border);
-      border-radius: 12px;
-      padding: 12px;
-      min-height: 240px;
+
+    .controls {
       display: grid;
-      place-items: center;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
     }
-    img, video {
-      max-width: 100%;
-      max-height: 440px;
-      border-radius: 8px;
-      display: none;
+    .ctrl {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .ctrl input[type="range"] {
+      width: 100%;
+      margin-top: 6px;
+      accent-color: var(--accent);
+    }
+
+    .stage {
+      position: relative;
+      margin-top: 12px;
+      background: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      min-height: 260px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
     }
     .placeholder {
       color: var(--muted);
       font-size: 14px;
+      padding: 20px;
       text-align: center;
     }
-    .info {
+    .media-layer {
+      position: relative;
+      width: 100%;
+      display: none;
+    }
+    .layer-media {
+      display: block;
+      width: 100%;
+      max-height: 70vh;
+      object-fit: contain;
+    }
+    .after-wrap {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      clip-path: inset(0 0 0 50%);
+    }
+    .before-media {
+      filter: blur(var(--blur, 6px)) saturate(0.85);
+    }
+    .after-media {
+      filter: contrast(var(--contrast, 1.18)) brightness(var(--bright, 1.05)) saturate(var(--sat, 1.15));
+    }
+    .divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 2px;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+      pointer-events: none;
+      z-index: 5;
+    }
+    .knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: #ffffff;
+      color: #0b1120;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 14px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+      z-index: 6;
+    }
+    .tag {
+      position: absolute;
+      top: 10px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(15, 23, 42, 0.75);
+      color: #fff;
+      z-index: 4;
+      pointer-events: none;
+    }
+    .tag-before { left: 10px; }
+    .tag-after { right: 10px; }
+    .footer-row {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
       margin-top: 10px;
-      font-size: 13px;
-      color: var(--muted);
-      word-break: break-word;
+      flex-wrap: wrap;
+    }
+    .info { font-size: 12px; color: var(--muted); word-break: break-all; }
+    .play-btn {
+      background: var(--accent);
+      color: #061220;
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
     }
     @media (max-width: 520px) {
-      .upload-grid { grid-template-columns: 1fr; }
+      .upload-grid, .controls { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -92,67 +190,173 @@
   <div class="wrap">
     <section class="panel">
       <h1>AI Video Studio</h1>
-      <p class="sub">ফোন বা গ্যালারি থেকে ফটো অথবা ভিডিও সিলেক্ট করে সাথে সাথে চেক করুন।</p>
+      <p class="sub">ফটো বা ভিডিও দিয়ে মাঝের দাগ টেনে Blur (Before) ও Enhance (After) তুলনা করুন।</p>
 
       <div class="upload-grid">
-        <label class="btn" for="photoInput">ফটো চেক করুন</label>
+        <label class="btn" for="photoInput">ফটো দিন</label>
         <input id="photoInput" type="file" accept="image/*" />
 
-        <label class="btn" for="videoInput">ভিডিও চেক করুন</label>
+        <label class="btn" for="videoInput">ভিডিও দিন</label>
         <input id="videoInput" type="file" accept="video/*" />
       </div>
 
-      <div class="preview-box">
-        <div id="placeholder" class="placeholder">এখনো কোনো ফটো বা ভিডিও সিলেক্ট করা হয়নি।</div>
-        <img id="photoPreview" alt="Selected photo preview" />
-        <video id="videoPreview" controls playsinline></video>
+      <div class="controls">
+        <div class="ctrl">
+          ব্লার (Before): <span id="blurVal">6px</span>
+          <input id="blurRange" type="range" min="0" max="18" value="6" />
+        </div>
+        <div class="ctrl">
+          ক্ল্যারিটি/কনট্রাস্ট (After): <span id="contrastVal">1.18</span>
+          <input id="contrastRange" type="range" min="1" max="1.6" step="0.02" value="1.18" />
+        </div>
       </div>
-      <div id="fileInfo" class="info"></div>
+
+      <div id="stage" class="stage">
+        <div id="placeholder" class="placeholder">এখনো কোনো ফটো বা ভিডিও দেওয়া হয়নি।</div>
+
+        <div id="mediaLayer" class="media-layer">
+          <span class="tag tag-before">Before</span>
+          <span class="tag tag-after">After</span>
+
+          <img id="photoBefore" class="layer-media before-media" alt="Before photo" style="display:none;" />
+          <video id="videoBefore" class="layer-media before-media" playsinline muted loop style="display:none;"></video>
+
+          <div id="afterWrap" class="after-wrap">
+            <img id="photoAfter" class="layer-media after-media" alt="After photo" style="display:none;" />
+            <video id="videoAfter" class="layer-media after-media" playsinline muted loop style="display:none;"></video>
+          </div>
+
+          <div id="divider" class="divider"></div>
+          <div id="knob" class="knob">↔</div>
+        </div>
+      </div>
+
+      <div class="footer-row">
+        <div id="fileInfo" class="info"></div>
+        <button id="playBtn" class="play-btn" type="button">Play / Pause</button>
+      </div>
     </section>
   </div>
 
   <script>
     const photoInput = document.getElementById('photoInput');
     const videoInput = document.getElementById('videoInput');
-    const photoPreview = document.getElementById('photoPreview');
-    const videoPreview = document.getElementById('videoPreview');
+    const stage = document.getElementById('stage');
     const placeholder = document.getElementById('placeholder');
+    const mediaLayer = document.getElementById('mediaLayer');
+    const afterWrap = document.getElementById('afterWrap');
+    const divider = document.getElementById('divider');
+    const knob = document.getElementById('knob');
+
+    const photoBefore = document.getElementById('photoBefore');
+    const photoAfter = document.getElementById('photoAfter');
+    const videoBefore = document.getElementById('videoBefore');
+    const videoAfter = document.getElementById('videoAfter');
+    const playBtn = document.getElementById('playBtn');
     const fileInfo = document.getElementById('fileInfo');
 
-    let currentUrl = null;
+    const blurRange = document.getElementById('blurRange');
+    const contrastRange = document.getElementById('contrastRange');
+    const blurVal = document.getElementById('blurVal');
+    const contrastVal = document.getElementById('contrastVal');
 
-    function resetUrl() {
+    let currentUrl = null;
+    let isVideo = false;
+    let dragging = false;
+
+    function applyFilters() {
+      const b = blurRange.value;
+      const c = contrastRange.value;
+      blurVal.textContent = `${b}px`;
+      contrastVal.textContent = c;
+      document.documentElement.style.setProperty('--blur', `${b}px`);
+      document.documentElement.style.setProperty('--contrast', c);
+    }
+    blurRange.addEventListener('input', applyFilters);
+    contrastRange.addEventListener('input', applyFilters);
+    applyFilters();
+
+    function setSplit(percent) {
+      const p = Math.max(0, Math.min(100, percent));
+      afterWrap.style.clipPath = `inset(0 0 0 ${p}%)`;
+      divider.style.left = `${p}%`;
+      knob.style.left = `${p}%`;
+    }
+
+    function updateFromClientX(clientX) {
+      const rect = mediaLayer.getBoundingClientRect();
+      if (!rect.width) return;
+      const p = ((clientX - rect.left) / rect.width) * 100;
+      setSplit(p);
+    }
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (mediaLayer.style.display === 'none') return;
+      dragging = true;
+      stage.setPointerCapture(e.pointerId);
+      updateFromClientX(e.clientX);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      updateFromClientX(e.clientX);
+    });
+    stage.addEventListener('pointerup', () => { dragging = false; });
+    stage.addEventListener('pointercancel', () => { dragging = false; });
+
+    function resetMedia() {
       if (currentUrl) URL.revokeObjectURL(currentUrl);
+      videoBefore.pause();
+      videoAfter.pause();
+      photoBefore.style.display = 'none';
+      photoAfter.style.display = 'none';
+      videoBefore.style.display = 'none';
+      videoAfter.style.display = 'none';
+      placeholder.style.display = 'none';
+      mediaLayer.style.display = 'block';
+      setSplit(50);
     }
 
     photoInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      resetUrl();
+      resetMedia();
+      isVideo = false;
+      playBtn.style.display = 'none';
+
       currentUrl = URL.createObjectURL(file);
-
-      videoPreview.pause();
-      videoPreview.style.display = 'none';
-      placeholder.style.display = 'none';
-
-      photoPreview.src = currentUrl;
-      photoPreview.style.display = 'block';
+      photoBefore.src = currentUrl;
+      photoAfter.src = currentUrl;
+      photoBefore.style.display = 'block';
+      photoAfter.style.display = 'block';
       fileInfo.textContent = `ফটো: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
     });
 
     videoInput.addEventListener('change', (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      resetUrl();
+      resetMedia();
+      isVideo = true;
+      playBtn.style.display = 'inline-block';
+
       currentUrl = URL.createObjectURL(file);
-
-      photoPreview.style.display = 'none';
-      placeholder.style.display = 'none';
-
-      videoPreview.src = currentUrl;
-      videoPreview.style.display = 'block';
-      videoPreview.load();
+      videoBefore.src = currentUrl;
+      videoAfter.src = currentUrl;
+      videoBefore.style.display = 'block';
+      videoAfter.style.display = 'block';
+      videoBefore.load();
+      videoAfter.load();
       fileInfo.textContent = `ভিডিও: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+    });
+
+    playBtn.addEventListener('click', async () => {
+      if (!isVideo) return;
+      if (videoBefore.paused) {
+        videoAfter.currentTime = videoBefore.currentTime;
+        await Promise.all([videoBefore.play(), videoAfter.play()]).catch(() => {});
+      } else {
+        videoBefore.pause();
+        videoAfter.pause();
+      }
     });
   </script>
 </body>
