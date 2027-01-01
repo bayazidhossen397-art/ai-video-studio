@@ -56,18 +56,13 @@
     }
     input[type="file"] { display: none; }
 
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
     .ctrl {
+      margin-top: 12px;
       background: #0f172a;
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px;
+      padding: 10px 12px;
+      font-size: 13px;
       color: var(--muted);
     }
     .ctrl input[type="range"] {
@@ -83,7 +78,7 @@
       border: 1px solid var(--border);
       border-radius: 12px;
       overflow: hidden;
-      min-height: 260px;
+      min-height: 240px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -96,28 +91,28 @@
       padding: 20px;
       text-align: center;
     }
-    .media-layer {
+    .compare-box {
       position: relative;
       width: 100%;
       display: none;
+      line-height: 0;
     }
-    .layer-media {
+    .media-base {
       display: block;
       width: 100%;
-      max-height: 70vh;
+      height: auto;
+      max-height: 75vh;
       object-fit: contain;
     }
-    .after-wrap {
+    .media-after {
       position: absolute;
-      inset: 0;
-      overflow: hidden;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
       clip-path: inset(0 0 0 50%);
-    }
-    .before-media {
-      filter: blur(var(--blur, 6px)) saturate(0.85);
-    }
-    .after-media {
-      filter: contrast(var(--contrast, 1.18)) brightness(var(--bright, 1.05)) saturate(var(--sat, 1.15));
+      filter: url(#aiSharpen) contrast(var(--c, 1.12)) brightness(var(--b, 1.04)) saturate(var(--s, 1.12));
     }
     .divider {
       position: absolute;
@@ -126,9 +121,9 @@
       left: 50%;
       width: 2px;
       background: #ffffff;
-      box-shadow: 0 0 10px rgba(0, 0, 0, 0.7);
+      box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
       pointer-events: none;
-      z-index: 5;
+      z-index: 4;
     }
     .knob {
       position: absolute;
@@ -144,9 +139,9 @@
       place-items: center;
       font-weight: 800;
       font-size: 14px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
       pointer-events: none;
-      z-index: 6;
+      z-index: 5;
     }
     .tag {
       position: absolute;
@@ -155,10 +150,11 @@
       border-radius: 6px;
       font-size: 11px;
       font-weight: 700;
-      background: rgba(15, 23, 42, 0.75);
+      background: rgba(15, 23, 42, 0.72);
       color: #fff;
-      z-index: 4;
+      z-index: 3;
       pointer-events: none;
+      line-height: 1.2;
     }
     .tag-before { left: 10px; }
     .tag-after { right: 10px; }
@@ -182,15 +178,27 @@
       display: none;
     }
     @media (max-width: 520px) {
-      .upload-grid, .controls { grid-template-columns: 1fr; }
+      .upload-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
+  <!-- SVG Sharpen Kernel for After side -->
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <filter id="aiSharpen">
+        <feConvolveMatrix
+          order="3"
+          preserveAlpha="true"
+          kernelMatrix="0 -1 0 -1 5 -1 0 -1 0" />
+      </filter>
+    </defs>
+  </svg>
+
   <div class="wrap">
     <section class="panel">
       <h1>AI Video Studio</h1>
-      <p class="sub">ফটো বা ভিডিও দিয়ে মাঝের দাগ টেনে Blur (Before) ও Enhance (After) তুলনা করুন।</p>
+      <p class="sub">Before অংশে আসল ছবি/ভিডিও থাকবে; মাঝের দাগ টানলে After অংশে শার্প ও ক্লিয়ার দেখাবে।</p>
 
       <div class="upload-grid">
         <label class="btn" for="photoInput">ফটো দিন</label>
@@ -200,31 +208,23 @@
         <input id="videoInput" type="file" accept="video/*" />
       </div>
 
-      <div class="controls">
-        <div class="ctrl">
-          ব্লার (Before): <span id="blurVal">6px</span>
-          <input id="blurRange" type="range" min="0" max="18" value="6" />
-        </div>
-        <div class="ctrl">
-          ক্ল্যারিটি/কনট্রাস্ট (After): <span id="contrastVal">1.18</span>
-          <input id="contrastRange" type="range" min="1" max="1.6" step="0.02" value="1.18" />
-        </div>
+      <div class="ctrl">
+        ক্লিয়ারিটি/শার্পনেস (After): <span id="sharpVal">1.12</span>
+        <input id="sharpRange" type="range" min="1" max="1.45" step="0.02" value="1.12" />
       </div>
 
       <div id="stage" class="stage">
         <div id="placeholder" class="placeholder">এখনো কোনো ফটো বা ভিডিও দেওয়া হয়নি।</div>
 
-        <div id="mediaLayer" class="media-layer">
-          <span class="tag tag-before">Before</span>
-          <span class="tag tag-after">After</span>
+        <div id="compareBox" class="compare-box">
+          <span class="tag tag-before">Original</span>
+          <span class="tag tag-after">Enhanced</span>
 
-          <img id="photoBefore" class="layer-media before-media" alt="Before photo" style="display:none;" />
-          <video id="videoBefore" class="layer-media before-media" playsinline muted loop style="display:none;"></video>
+          <img id="photoBefore" class="media-base" alt="Original photo" style="display:none;" />
+          <img id="photoAfter" class="media-after" alt="Enhanced photo" style="display:none;" />
 
-          <div id="afterWrap" class="after-wrap">
-            <img id="photoAfter" class="layer-media after-media" alt="After photo" style="display:none;" />
-            <video id="videoAfter" class="layer-media after-media" playsinline muted loop style="display:none;"></video>
-          </div>
+          <video id="videoBefore" class="media-base" playsinline muted loop controlslist="nodownload" style="display:none;"></video>
+          <video id="videoAfter" class="media-after" playsinline muted loop style="display:none;"></video>
 
           <div id="divider" class="divider"></div>
           <div id="knob" class="knob">↔</div>
@@ -243,8 +243,7 @@
     const videoInput = document.getElementById('videoInput');
     const stage = document.getElementById('stage');
     const placeholder = document.getElementById('placeholder');
-    const mediaLayer = document.getElementById('mediaLayer');
-    const afterWrap = document.getElementById('afterWrap');
+    const compareBox = document.getElementById('compareBox');
     const divider = document.getElementById('divider');
     const knob = document.getElementById('knob');
 
@@ -252,46 +251,42 @@
     const photoAfter = document.getElementById('photoAfter');
     const videoBefore = document.getElementById('videoBefore');
     const videoAfter = document.getElementById('videoAfter');
+    const sharpRange = document.getElementById('sharpRange');
+    const sharpVal = document.getElementById('sharpVal');
     const playBtn = document.getElementById('playBtn');
     const fileInfo = document.getElementById('fileInfo');
-
-    const blurRange = document.getElementById('blurRange');
-    const contrastRange = document.getElementById('contrastRange');
-    const blurVal = document.getElementById('blurVal');
-    const contrastVal = document.getElementById('contrastVal');
 
     let currentUrl = null;
     let isVideo = false;
     let dragging = false;
 
-    function applyFilters() {
-      const b = blurRange.value;
-      const c = contrastRange.value;
-      blurVal.textContent = `${b}px`;
-      contrastVal.textContent = c;
-      document.documentElement.style.setProperty('--blur', `${b}px`);
-      document.documentElement.style.setProperty('--contrast', c);
+    function updateSharp() {
+      const v = parseFloat(sharpRange.value);
+      sharpVal.textContent = v.toFixed(2);
+      const root = document.documentElement.style;
+      root.setProperty('--c', v.toFixed(2));
+      root.setProperty('--b', (1 + (v - 1) * 0.12).toFixed(2));
+      root.setProperty('--s', (1 + (v - 1) * 0.35).toFixed(2));
     }
-    blurRange.addEventListener('input', applyFilters);
-    contrastRange.addEventListener('input', applyFilters);
-    applyFilters();
+    sharpRange.addEventListener('input', updateSharp);
+    updateSharp();
 
     function setSplit(percent) {
       const p = Math.max(0, Math.min(100, percent));
-      afterWrap.style.clipPath = `inset(0 0 0 ${p}%)`;
+      photoAfter.style.clipPath = `inset(0 0 0 ${p}%)`;
+      videoAfter.style.clipPath = `inset(0 0 0 ${p}%)`;
       divider.style.left = `${p}%`;
       knob.style.left = `${p}%`;
     }
 
     function updateFromClientX(clientX) {
-      const rect = mediaLayer.getBoundingClientRect();
+      const rect = compareBox.getBoundingClientRect();
       if (!rect.width) return;
-      const p = ((clientX - rect.left) / rect.width) * 100;
-      setSplit(p);
+      setSplit(((clientX - rect.left) / rect.width) * 100);
     }
 
     stage.addEventListener('pointerdown', (e) => {
-      if (mediaLayer.style.display === 'none') return;
+      if (compareBox.style.display === 'none') return;
       dragging = true;
       stage.setPointerCapture(e.pointerId);
       updateFromClientX(e.clientX);
@@ -312,7 +307,7 @@
       videoBefore.style.display = 'none';
       videoAfter.style.display = 'none';
       placeholder.style.display = 'none';
-      mediaLayer.style.display = 'block';
+      compareBox.style.display = 'block';
       setSplit(50);
     }
 
