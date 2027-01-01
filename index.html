@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Video Studio</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      display: flex;
+      min-height: 100vh;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+    }
+    .card {
+      position: relative;
+      max-width: 480px;
+      width: 100%;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 32px 24px;
+      overflow: hidden;
+    }
+    .watermark {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+      font-size: 28px;
+      font-weight: 700;
+      color: rgba(255, 255, 255, 0.05);
+      transform: rotate(-18deg);
+      user-select: none;
+    }
+    h1 { margin: 0 0 10px; font-size: 28px; }
+    p { margin: 0; color: #cbd5e1; line-height: 1.6; }
+  </style>
+</head>
+<body>
+  <div class="watermark">MD. Bayazid Hossen</div>
+  <main class="card">
+    <h1>AI Video Studio</h1>
+    <p>মোবাইল-ফ্রেন্ডলি ওয়েব অ্যাপের প্রথম ভার্সন প্রস্তুত।</p>
+  </main>
+</body>
+</html>
