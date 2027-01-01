@@ -1,420 +1,341 @@
 <!DOCTYPE html>
 <html lang="bn">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AI Video Studio</title>
-  <style>
-    :root {
-      --bg: #0b1120;
-      --card: #151f32;
-      --border: #2a3a58;
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #38bdf8;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding: 14px;
-    }
-    .wrap {
-      max-width: 720px;
-      margin: 0 auto;
-      display: grid;
-      gap: 12px;
-    }
-    .panel {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px;
-    }
-    h1 { margin: 0 0 4px; font-size: 22px; }
-    .sub { margin: 0; color: var(--muted); font-size: 13px; }
-    .upload-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .btn {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background: #1e293b;
-      border: 1px solid var(--accent);
-      color: var(--text);
-      padding: 11px;
-      border-radius: 10px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    input[type="file"] { display: none; }
-
-    .controls {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-top: 12px;
-    }
-    .ctrl {
-      background: #0f172a;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-    .ctrl input[type="range"] {
-      width: 100%;
-      margin-top: 6px;
-      accent-color: var(--accent);
-    }
-
-    .stage {
-      position: relative;
-      margin-top: 12px;
-      background: #090d16;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      overflow: hidden;
-      min-height: 240px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      touch-action: none;
-      user-select: none;
-    }
-    .placeholder {
-      color: var(--muted);
-      font-size: 14px;
-      padding: 20px;
-      text-align: center;
-    }
-    .compare-box {
-      position: relative;
-      width: 100%;
-      display: none;
-      line-height: 0;
-    }
-    .media-base {
-      display: block;
-      width: 100%;
-      height: auto;
-      max-height: 75vh;
-      object-fit: contain;
-    }
-    .after-layer {
-      position: absolute;
-      inset: 0;
-      clip-path: inset(0 0 0 50%);
-      overflow: hidden;
-      pointer-events: none;
-    }
-    .media-after-sharp {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      filter: brightness(var(--bright, 1.06)) contrast(var(--contrast, 1.08)) saturate(var(--sat, 1.28));
-    }
-    .media-after-blur {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
-      filter: blur(var(--bgblur, 5px)) brightness(var(--bright, 1.06)) contrast(var(--contrast, 1.08)) saturate(var(--sat, 1.28));
-      -webkit-mask-image: radial-gradient(ellipse 38% 48% at 50% 45%, transparent 45%, black 100%);
-      mask-image: radial-gradient(ellipse 38% 48% at 50% 45%, transparent 45%, black 100%);
-    }
-    .divider {
-      position: absolute;
-      top: 0;
-      bottom: 0;
-      left: 50%;
-      width: 2px;
-      background: #ffffff;
-      box-shadow: 0 0 8px rgba(0, 0, 0, 0.7);
-      pointer-events: none;
-      z-index: 4;
-    }
-    .knob {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      transform: translate(-50%, -50%);
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      background: #ffffff;
-      color: #0b1120;
-      display: grid;
-      place-items: center;
-      font-weight: 800;
-      font-size: 14px;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
-      pointer-events: none;
-      z-index: 5;
-    }
-    .tag {
-      position: absolute;
-      top: 10px;
-      padding: 4px 8px;
-      border-radius: 6px;
-      font-size: 11px;
-      font-weight: 700;
-      background: rgba(15, 23, 42, 0.72);
-      color: #fff;
-      z-index: 3;
-      pointer-events: none;
-      line-height: 1.2;
-    }
-    .tag-before { left: 10px; }
-    .tag-after { right: 10px; }
-    .footer-row {
-      display: flex;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-    .info { font-size: 12px; color: var(--muted); word-break: break-all; }
-    .play-btn {
-      background: var(--accent);
-      color: #061220;
-      border: 0;
-      border-radius: 8px;
-      padding: 8px 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-    }
-    @media (max-width: 520px) {
-      .upload-grid, .controls { grid-template-columns: 1fr; }
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>কিতাব স্টুডিও - হিসাব ও পাঠশালা</title>
+    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+    <style>
+        :root {
+            --bg: #f4f6f8;
+            --card: #ffffff;
+            --primary: #1f7a4c;
+            --primary-dark: #165a37;
+            --text: #1f2937;
+            --muted: #6b7280;
+            --border: #dce2e8;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: "Noto Sans Bengali", "SolaimanLipi", Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.65;
+            position: relative;
+            min-height: 100vh;
+        }
+        body::before {
+            content: "MD. Bayazid Hossen";
+            position: fixed;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: clamp(28px, 6vw, 64px);
+            font-weight: 700;
+            color: rgba(31, 41, 55, 0.05);
+            transform: rotate(-24deg);
+            pointer-events: none;
+            user-select: none;
+            z-index: 0;
+            white-space: nowrap;
+        }
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 860px;
+            margin: 0 auto;
+        }
+        header {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+        }
+        header h1 { margin: 0 0 4px; font-size: 1.5rem; }
+        header p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+        .section {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        h2 { margin: 0 0 12px; font-size: 1.2rem; color: var(--primary-dark); }
+        .row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        input[type="text"], textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 1rem;
+            margin-bottom: 10px;
+            background: #fff;
+        }
+        button, .file-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-family: inherit;
+            font-size: 0.95rem;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        button:hover, .file-btn:hover { background: var(--primary-dark); }
+        button.secondary { background: #4b5563; }
+        button.danger { background: #b91c1c; padding: 6px 12px; font-size: 0.85rem; }
+        .preview-box { margin: 10px 0; }
+        .preview-box img {
+            max-width: 100%;
+            max-height: 280px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: none;
+        }
+        .status { font-size: 0.92rem; color: var(--muted); margin: 8px 0 12px; }
+        ul { list-style: none; padding: 0; margin: 0; }
+        li.book-item {
+            background: #f9fafb;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--primary);
+            border-radius: 8px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
+        }
+        .book-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .public-book {
+            border-bottom: 1px solid var(--border);
+            padding: 10px 0;
+        }
+        .public-book:last-child { border-bottom: none; }
+        .note { font-size: 0.88rem; color: var(--muted); margin-top: 8px; }
+    </style>
 </head>
 <body>
-  <div class="wrap">
-    <section class="panel">
-      <h1>AI Video Studio</h1>
-      <p class="sub">Original পাশে আসল ছবি থাকবে; দাগ টানলে Enhanced পাশে ন্যাচারাল কালার গ্রেডিং, সবুজ ভাইব্র্যান্স ও সফট ব্যাকগ্রাউন্ড ব্লার দেখাবে।</p>
+    <div class="container">
+        <header>
+            <h1>কিতাব স্টুডিও</h1>
+            <p>পাবলিক কিতাব, ক্যামেরা/গ্যালারি থেকে লেখা স্ক্যান, ব্যক্তিগত লাইব্রেরি ও মন্তব্য</p>
+        </header>
 
-      <div class="upload-grid">
-        <label class="btn" for="photoInput">ফটো দিন</label>
-        <input id="photoInput" type="file" accept="image/*" />
+        <section class="section">
+            <h2>১. পাবলিক কিতাবসমূহ</h2>
+            <div id="public-books" class="status">লোড হচ্ছে...</div>
+        </section>
 
-        <label class="btn" for="videoInput">ভিডিও দিন</label>
-        <input id="videoInput" type="file" accept="video/*" />
-      </div>
+        <section class="section">
+            <h2>২. ব্যক্তিগত লাইব্রেরি ও ছবি থেকে লেখা (OCR)</h2>
+            <div class="row">
+                <label class="file-btn">
+                    ক্যামেরা দিয়ে ছবি তুলুন
+                    <input type="file" id="camera-input" accept="image/*" capture="environment" hidden>
+                </label>
+                <label class="file-btn secondary">
+                    গ্যালারি থেকে ছবি নিন
+                    <input type="file" id="gallery-input" accept="image/*" hidden>
+                </label>
+            </div>
 
-      <div class="controls">
-        <div class="ctrl">
-          কালার/সবুজ ভাইব্র্যান্স: <span id="satVal">1.28</span>
-          <input id="satRange" type="range" min="1" max="1.6" step="0.02" value="1.28" />
-        </div>
-        <div class="ctrl">
-          আলো (Brightness): <span id="brightVal">1.06</span>
-          <input id="brightRange" type="range" min="0.95" max="1.25" step="0.01" value="1.06" />
-        </div>
-        <div class="ctrl">
-          কনট্রাস্ট (Clarity): <span id="contrastVal">1.08</span>
-          <input id="contrastRange" type="range" min="0.95" max="1.22" step="0.01" value="1.08" />
-        </div>
-        <div class="ctrl">
-          ব্যাকগ্রাউন্ড ব্লার (Portrait): <span id="blurVal">5px</span>
-          <input id="blurRange" type="range" min="0" max="14" step="1" value="5" />
-        </div>
-      </div>
+            <div class="preview-box">
+                <img id="image-preview" alt="নির্বাচিত ছবির প্রিভিউ">
+            </div>
+            <div id="ocr-status" class="status">ছবি দিলে লেখা স্বয়ংক্রিয়ভাবে নিচের ঘরে আসবে।</div>
 
-      <div id="stage" class="stage">
-        <div id="placeholder" class="placeholder">এখনো কোনো ফটো বা ভিডিও দেওয়া হয়নি।</div>
+            <input type="text" id="book-title" placeholder="বই বা নোটের শিরোনাম লিখুন...">
+            <textarea id="book-content" placeholder="স্ক্যান হওয়া বা নিজের লেখা এখানে থাকবে..." rows="6"></textarea>
 
-        <div id="compareBox" class="compare-box">
-          <span class="tag tag-before">Original</span>
-          <span class="tag tag-after">Enhanced</span>
+            <div class="row">
+                <button type="button" onclick="saveBook()">সংরক্ষণ করুন</button>
+                <button type="button" class="secondary" onclick="copyText()">লেখা কপি করুন</button>
+            </div>
 
-          <img id="photoBefore" class="media-base" alt="Original photo" style="display:none;" />
-          <video id="videoBefore" class="media-base" playsinline muted loop style="display:none;"></video>
+            <ul id="personal-books"></ul>
+        </section>
 
-          <div id="afterLayer" class="after-layer">
-            <img id="photoAfterSharp" class="media-after-sharp" alt="Enhanced photo" style="display:none;" />
-            <img id="photoAfterBlur" class="media-after-blur" alt="Background blur photo" style="display:none;" />
+        <section class="section">
+            <h2>৩. পাঠকদের মন্তব্য (Giscus)</h2>
+            <div id="giscus-container"></div>
+            <p class="note">
+                মন্তব্য চালু করতে নিচের <code>GISCUS_CONFIG</code> অংশে আপনার <code>repo</code>, <code>repoId</code>, <code>category</code>, <code>categoryId</code> বসান।
+            </p>
+        </section>
+    </div>
 
-            <video id="videoAfterSharp" class="media-after-sharp" playsinline muted loop style="display:none;"></video>
-            <video id="videoAfterBlur" class="media-after-blur" playsinline muted loop style="display:none;"></video>
-          </div>
+    <script>
+        const GISCUS_CONFIG = {
+            repo: "YOUR_USERNAME/YOUR_REPO",
+            repoId: "YOUR_REPO_ID",
+            category: "General",
+            categoryId: "YOUR_CATEGORY_ID"
+        };
 
-          <div id="divider" class="divider"></div>
-          <div id="knob" class="knob">↔</div>
-        </div>
-      </div>
+        function mountGiscus() {
+            const box = document.getElementById("giscus-container");
+            if (GISCUS_CONFIG.repo.includes("YOUR_USERNAME")) {
+                box.innerHTML = '<div class="status">মন্তব্য সেকশন এখনো কনফিগার করা হয়নি।</div>';
+                return;
+            }
+            const script = document.createElement("script");
+            script.src = "https://giscus.app/client.js";
+            script.setAttribute("data-repo", GISCUS_CONFIG.repo);
+            script.setAttribute("data-repo-id", GISCUS_CONFIG.repoId);
+            script.setAttribute("data-category", GISCUS_CONFIG.category);
+            script.setAttribute("data-category-id", GISCUS_CONFIG.categoryId);
+            script.setAttribute("data-mapping", "pathname");
+            script.setAttribute("data-reactions-enabled", "1");
+            script.setAttribute("data-emit-metadata", "0");
+            script.setAttribute("data-input-position", "bottom");
+            script.setAttribute("data-theme", "light");
+            script.setAttribute("data-lang", "bn");
+            script.crossOrigin = "anonymous";
+            script.async = true;
+            box.appendChild(script);
+        }
 
-      <div class="footer-row">
-        <div id="fileInfo" class="info"></div>
-        <button id="playBtn" class="play-btn" type="button">Play / Pause</button>
-      </div>
-    </section>
-  </div>
+        async function loadPublicBooks() {
+            const container = document.getElementById("public-books");
+            try {
+                const res = await fetch("books.json", { cache: "no-store" });
+                if (!res.ok) throw new Error("not found");
+                const books = await res.json();
+                if (!Array.isArray(books) || books.length === 0) {
+                    container.textContent = "এখনো কোনো পাবলিক কিতাব যুক্ত করা হয়নি।";
+                    return;
+                }
+                container.innerHTML = books.map(b => {
+                    const div = document.createElement("div");
+                    div.className = "public-book";
+                    const h = document.createElement("h3");
+                    h.textContent = b.title || "শিরোনামহীন";
+                    const p = document.createElement("p");
+                    p.textContent = b.content || "";
+                    div.append(h, p);
+                    return div.outerHTML;
+                }).join("");
+            } catch {
+                container.textContent = "books.json পাওয়া যায়নি। রিপোজিটরিতে books.json যোগ করলে তালিকা দেখাবে।";
+            }
+        }
 
-  <script>
-    const photoInput = document.getElementById('photoInput');
-    const videoInput = document.getElementById('videoInput');
-    const stage = document.getElementById('stage');
-    const placeholder = document.getElementById('placeholder');
-    const compareBox = document.getElementById('compareBox');
-    const afterLayer = document.getElementById('afterLayer');
-    const divider = document.getElementById('divider');
-    const knob = document.getElementById('knob');
+        async function runOCR(file) {
+            if (!file) return;
+            const img = document.getElementById("image-preview");
+            const status = document.getElementById("ocr-status");
+            const textarea = document.getElementById("book-content");
 
-    const photoBefore = document.getElementById('photoBefore');
-    const photoAfterSharp = document.getElementById('photoAfterSharp');
-    const photoAfterBlur = document.getElementById('photoAfterBlur');
+            const url = URL.createObjectURL(file);
+            img.src = url;
+            img.style.display = "block";
+            status.textContent = "ছবি থেকে লেখা পড়া হচ্ছে, অনুগ্রহ করে অপেক্ষা করুন...";
 
-    const videoBefore = document.getElementById('videoBefore');
-    const videoAfterSharp = document.getElementById('videoAfterSharp');
-    const videoAfterBlur = document.getElementById('videoAfterBlur');
+            try {
+                const result = await Tesseract.recognize(file, "ben+eng", {
+                    logger: m => {
+                        if (m.status === "recognizing text") {
+                            const pct = Math.round((m.progress || 0) * 100);
+                            status.textContent = `লেখা শনাক্ত হচ্ছে: ${pct}%`;
+                        }
+                    }
+                });
+                const text = (result.data.text || "").trim();
+                textarea.value = textarea.value ? `${textarea.value}\n\n${text}` : text;
+                status.textContent = text ? "লেখা সফলভাবে যুক্ত হয়েছে।" : "ছবিতে স্পষ্ট লেখা পাওয়া যায়নি।";
+            } catch {
+                status.textContent = "OCR চালাতে সমস্যা হয়েছে। ইন্টারনেট সংযোগ বা ছবির আলো যাচাই করুন।";
+            }
+        }
 
-    const satRange = document.getElementById('satRange');
-    const brightRange = document.getElementById('brightRange');
-    const contrastRange = document.getElementById('contrastRange');
-    const blurRange = document.getElementById('blurRange');
+        document.getElementById("camera-input").addEventListener("change", e => runOCR(e.target.files[0]));
+        document.getElementById("gallery-input").addEventListener("change", e => runOCR(e.target.files[0]));
 
-    const satVal = document.getElementById('satVal');
-    const brightVal = document.getElementById('brightVal');
-    const contrastVal = document.getElementById('contrastVal');
-    const blurVal = document.getElementById('blurVal');
+        function getBooks() {
+            try {
+                return JSON.parse(localStorage.getItem("kitabStudioPersonalBooks") || "[]");
+            } catch {
+                return [];
+            }
+        }
 
-    const playBtn = document.getElementById('playBtn');
-    const fileInfo = document.getElementById('fileInfo');
+        function saveBook() {
+            const title = document.getElementById("book-title").value.trim();
+            const content = document.getElementById("book-content").value.trim();
+            if (!title || !content) {
+                alert("শিরোনাম ও লেখা দুটোই দিন।");
+                return;
+            }
+            const books = getBooks();
+            books.unshift({ id: Date.now(), title, content });
+            localStorage.setItem("kitabStudioPersonalBooks", JSON.stringify(books));
+            document.getElementById("book-title").value = "";
+            document.getElementById("book-content").value = "";
+            renderPersonalBooks();
+        }
 
-    let currentUrl = null;
-    let isVideo = false;
-    let dragging = false;
+        function deleteBook(id) {
+            const books = getBooks().filter(b => b.id !== id);
+            localStorage.setItem("kitabStudioPersonalBooks", JSON.stringify(books));
+            renderPersonalBooks();
+        }
 
-    function applyAdjustments() {
-      const root = document.documentElement.style;
-      satVal.textContent = satRange.value;
-      brightVal.textContent = brightRange.value;
-      contrastVal.textContent = contrastRange.value;
-      blurVal.textContent = `${blurRange.value}px`;
+        function copyText() {
+            const text = document.getElementById("book-content").value;
+            if (!text) return;
+            navigator.clipboard?.writeText(text);
+            document.getElementById("ocr-status").textContent = "লেখা ক্লিপবোর্ডে কপি হয়েছে।";
+        }
 
-      root.setProperty('--sat', satRange.value);
-      root.setProperty('--bright', brightRange.value);
-      root.setProperty('--contrast', contrastRange.value);
-      root.setProperty('--bgblur', `${blurRange.value}px`);
-    }
+        function renderPersonalBooks() {
+            const list = document.getElementById("personal-books");
+            const books = getBooks();
+            list.innerHTML = "";
+            if (books.length === 0) {
+                list.innerHTML = '<li class="status">আপনার ব্যক্তিগত লাইব্রেরিতে এখনো কিছু সংরক্ষিত নেই।</li>';
+                return;
+            }
+            books.forEach(b => {
+                const li = document.createElement("li");
+                li.className = "book-item";
 
-    [satRange, brightRange, contrastRange, blurRange].forEach(el => {
-      el.addEventListener('input', applyAdjustments);
-    });
-    applyAdjustments();
+                const head = document.createElement("div");
+                head.className = "book-head";
 
-    function setSplit(percent) {
-      const p = Math.max(0, Math.min(100, percent));
-      afterLayer.style.clipPath = `inset(0 0 0 ${p}%)`;
-      divider.style.left = `${p}%`;
-      knob.style.left = `${p}%`;
-    }
+                const strong = document.createElement("strong");
+                strong.textContent = b.title;
 
-    function updateFromClientX(clientX) {
-      const rect = compareBox.getBoundingClientRect();
-      if (!rect.width) return;
-      setSplit(((clientX - rect.left) / rect.width) * 100);
-    }
+                const delBtn = document.createElement("button");
+                delBtn.type = "button";
+                delBtn.className = "danger";
+                delBtn.textContent = "মুছুন";
+                delBtn.onclick = () => deleteBook(b.id);
 
-    stage.addEventListener('pointerdown', (e) => {
-      if (compareBox.style.display === 'none') return;
-      dragging = true;
-      stage.setPointerCapture(e.pointerId);
-      updateFromClientX(e.clientX);
-    });
-    stage.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      updateFromClientX(e.clientX);
-    });
-    stage.addEventListener('pointerup', () => { dragging = false; });
-    stage.addEventListener('pointercancel', () => { dragging = false; });
+                const body = document.createElement("div");
+                body.style.whiteSpace = "pre-wrap";
+                body.textContent = b.content;
 
-    function resetMedia() {
-      if (currentUrl) URL.revokeObjectURL(currentUrl);
-      [videoBefore, videoAfterSharp, videoAfterBlur].forEach(v => {
-        v.pause();
-        v.style.display = 'none';
-      });
-      [photoBefore, photoAfterSharp, photoAfterBlur].forEach(img => {
-        img.style.display = 'none';
-      });
-      placeholder.style.display = 'none';
-      compareBox.style.display = 'block';
-      setSplit(50);
-    }
+                head.append(strong, delBtn);
+                li.append(head, body);
+                list.appendChild(li);
+            });
+        }
 
-    photoInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      resetMedia();
-      isVideo = false;
-      playBtn.style.display = 'none';
-
-      currentUrl = URL.createObjectURL(file);
-      photoBefore.src = currentUrl;
-      photoAfterSharp.src = currentUrl;
-      photoAfterBlur.src = currentUrl;
-
-      photoBefore.style.display = 'block';
-      photoAfterSharp.style.display = 'block';
-      photoAfterBlur.style.display = 'block';
-      fileInfo.textContent = `ফটো: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
-    });
-
-    videoInput.addEventListener('change', (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      resetMedia();
-      isVideo = true;
-      playBtn.style.display = 'inline-block';
-
-      currentUrl = URL.createObjectURL(file);
-      videoBefore.src = currentUrl;
-      videoAfterSharp.src = currentUrl;
-      videoAfterBlur.src = currentUrl;
-
-      videoBefore.style.display = 'block';
-      videoAfterSharp.style.display = 'block';
-      videoAfterBlur.style.display = 'block';
-
-      videoBefore.load();
-      videoAfterSharp.load();
-      videoAfterBlur.load();
-      fileInfo.textContent = `ভিডিও: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
-    });
-
-    playBtn.addEventListener('click', async () => {
-      if (!isVideo) return;
-      if (videoBefore.paused) {
-        const t = videoBefore.currentTime;
-        videoAfterSharp.currentTime = t;
-        videoAfterBlur.currentTime = t;
-        await Promise.all([
-          videoBefore.play(),
-          videoAfterSharp.play(),
-          videoAfterBlur.play()
-        ]).catch(() => {});
-      } else {
-        videoBefore.pause();
-        videoAfterSharp.pause();
-        videoAfterBlur.pause();
-      }
-    });
-  </script>
+        mountGiscus();
+        loadPublicBooks();
+        renderPersonalBooks();
+    </script>
 </body>
 </html>
